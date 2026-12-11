@@ -30,7 +30,7 @@ button{cursor:pointer;font-weight:600;transition:.15s}
 .sec{background:var(--card);border:1px solid var(--bd);color:var(--tx)}.sec:hover{border-color:var(--pri)}
 button.x{background:none;border:none;color:var(--mut);padding:4px 7px;border-radius:7px}button.x:hover{color:var(--bad);background:var(--badbg)}
 button:disabled{opacity:.45;cursor:default;transform:none}
-main{max-width:1240px;margin:auto;padding:20px}
+main{max-width:1520px;margin:auto;padding:20px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:18px;margin-bottom:18px;box-shadow:var(--sh)}
 h2{font-size:16px;margin:0 0 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700}
 h2 .t{display:flex;gap:10px;align-items:center}h2 .t i{font-style:normal;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:15px}
@@ -61,7 +61,9 @@ h3{font-size:14px;margin:0}
 table{width:100%;border-collapse:collapse}td,th{padding:4px 4px;text-align:left}th{font-size:12px;color:var(--mut);font-weight:600;padding-bottom:8px}
 tr+tr td{border-top:1px solid var(--bd)}
 td input,td select{width:100%;border:1px solid transparent;background:transparent;padding:7px 8px}td input:hover{border-color:var(--bd)}
-.v{width:140px}.v input{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.c{width:140px}.xx{width:34px}.f{width:118px}.f input{font-size:12px;padding:4px 6px;color:var(--mut)}.f input:disabled{background:transparent;border-color:transparent}.n{width:150px}
+.v{width:140px}.v input{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.c{width:140px}.xx{width:34px}.f{width:104px;white-space:nowrap}.f input{font-size:12.5px;padding:5px 6px}
+.fch{display:inline-block;font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--in);color:var(--tx);font-variant-numeric:tabular-nums}.fch.vacia{background:transparent;color:var(--mut);font-weight:400}
+#salidas td:first-child{min-width:220px}#salidas td,#matilde td,#andres td{padding-top:7px;padding-bottom:7px}.n{width:150px}
 /* personas */
 .per{border-radius:14px;padding:12px 14px;margin-bottom:14px;border:1px solid var(--bd);background:var(--card2);position:relative;overflow:hidden}
 .per:before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--pc)}
@@ -835,7 +837,10 @@ function btnLapiz(tr,it,lock){const abierta=!lock&&EDIT.has(it),b=document.creat
  if(abierta)setTimeout(()=>tr.querySelectorAll('input:not([type=file])').forEach(x=>x.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.target.blur();EDIT.delete(it);setTimeout(renderPeriodo,0)}})),0);
  return b}
 // fecha del gasto (editable con ✏️); al pasar el mouse muestra cuándo se registró
-function filaFecha(it,ro){const i=document.createElement('input');i.type='date';i.value=it.f||'';i.max=iso(new Date());i.disabled=ro;
+function fechaTxt(f){if(!f)return'';const[a,m,d]=f.split('-');return +d+' '+MESES[m-1].slice(0,3)+(+a!==new Date().getFullYear()?' '+a:'')}
+function filaFecha(it,ro){if(ro){const s=document.createElement('span');s.className='fch'+(it.f?'':' vacia');s.textContent=it.f?fechaTxt(it.f):'—';
+  s.title=it.r?'Registrado: '+new Date(it.r).toLocaleString('es-CO'):(it.f?'Fecha del gasto':'Sin fecha: tócale ✏️ para ponerla');return s}
+ const i=document.createElement('input');i.type='date';i.value=it.f||'';i.max=iso(new Date());i.disabled=ro;
  i.title=it.r?'Registrado: '+new Date(it.r).toLocaleString('es-CO'):'Fecha del gasto';i.onchange=()=>{it.f=i.value;if(!it.r)it.r=Date.now();save()};return i}
 // más reciente primero: por fecha del gasto, luego por registro; los que no tienen fecha van al final
 function recientes(arr){return arr.map((it,k)=>({it,k})).sort((a,b)=>(b.it.f||'').localeCompare(a.it.f||'')||(b.it.r||0)-(a.it.r||0)||b.k-a.k)}
