@@ -804,7 +804,9 @@ function montarRapido(id,tipo){const q=$(id),[n,v,b]=q.querySelectorAll('input,b
  cam.onclick=()=>{if(foto){foto=null;pintarCam();return}pedirArchivo(f=>{foto=f;pintarCam();(n.value.trim()?v:n).focus()})};
  pintarCam();q.insertBefore(cam,b);
  const agregar=()=>{const p=P();if(!p||p.cerrado)return;if(!n.value.trim())return n.focus();
-  const it={d:up(n.value),v:num(v.value),f:iso(new Date()),r:Date.now()};it.cat=catDe(it.d);p[tipo].push(it);n.value='';v.value='';save();renderPeriodo();
+  const it={d:up(n.value),v:num(v.value),f:iso(new Date()),r:Date.now()};it.cat=catDe(it.d);p[tipo].push(it);
+  // el recién agregado queda con ✏️ abierto (nota, fecha, categoría); el anterior se cierra
+  if(montarRapido.ult)EDIT.delete(montarRapido.ult);EDIT.add(it);montarRapido.ult=it;n.value='';v.value='';save();renderPeriodo();
   if(foto){const f=foto;foto=null;pintarCam();ponerComp(it,f).then(ok=>ok&&estado('🧾 Comprobante guardado'))}
   $(id).querySelector('input').focus()};
  n.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();v.focus()}});
