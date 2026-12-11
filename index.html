@@ -61,7 +61,7 @@ h3{font-size:14px;margin:0}
 table{width:100%;border-collapse:collapse}td,th{padding:4px 4px;text-align:left}th{font-size:12px;color:var(--mut);font-weight:600;padding-bottom:8px}
 tr+tr td{border-top:1px solid var(--bd)}
 td input,td select{width:100%;border:1px solid transparent;background:transparent;padding:7px 8px}td input:hover{border-color:var(--bd)}
-.v{width:140px}.v input{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.c{width:140px}.xx{width:34px}.n{width:150px}
+.v{width:140px}.v input{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.c{width:140px}.xx{width:34px}.f{width:118px}.f input{font-size:12px;padding:4px 6px;color:var(--mut)}.f input:disabled{background:transparent;border-color:transparent}.n{width:150px}
 /* personas */
 .per{border-radius:14px;padding:12px 14px;margin-bottom:14px;border:1px solid var(--bd);background:var(--card2);position:relative;overflow:hidden}
 .per:before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--pc)}
@@ -267,6 +267,7 @@ body.modo-matilde main{max-width:720px}
  #entradas td.v{flex:1}#entradas td.v input{text-align:right;padding:2px 8px}
  #entradas td:first-child input{font-size:12px;padding:6px 4px}#entradas .pill{font-size:10px;padding:2px 6px;margin-right:2px}
  #entradas tr{padding:2px 0}.per-h{margin-bottom:2px}
+ #contenido td.f{flex:0 0 auto}#contenido td.f input{width:112px}
  #contenido td.n{order:9;flex:1 1 100%}#contenido td.c{flex:1.4}
  .tabs button{white-space:nowrap;font-size:12px}
  .per{padding:10px 10px 10px 14px}
@@ -801,7 +802,7 @@ function montarRapido(id,tipo){const q=$(id),[n,v,b]=q.querySelectorAll('input,b
  cam.onclick=()=>{if(foto){foto=null;pintarCam();return}pedirArchivo(f=>{foto=f;pintarCam();(n.value.trim()?v:n).focus()})};
  pintarCam();q.insertBefore(cam,b);
  const agregar=()=>{const p=P();if(!p||p.cerrado)return;if(!n.value.trim())return n.focus();
-  const it={d:up(n.value),v:num(v.value)};it.cat=catDe(it.d);p[tipo].push(it);n.value='';v.value='';save();renderPeriodo();
+  const it={d:up(n.value),v:num(v.value),f:iso(new Date()),r:Date.now()};it.cat=catDe(it.d);p[tipo].push(it);n.value='';v.value='';save();renderPeriodo();
   if(foto){const f=foto;foto=null;pintarCam();ponerComp(it,f).then(ok=>ok&&estado('🧾 Comprobante guardado'))}
   $(id).querySelector('input').focus()};
  n.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();v.focus()}});
@@ -824,7 +825,7 @@ async function confirmarBorrado(it){if(!num(it.v))return true;
 function filaTexto(it,campo,lock,ph){const i=document.createElement('input');i.value=it[campo]||'';i.placeholder=ph||'';i.disabled=lock;i.oninput=()=>{it[campo]=i.value;save()};return i}
 // fila de gasto de Matilde/Andrés: nombre con ícono, valor y categoría
 function filaGastoCat(tr,it,lock){const k=canon(it.cat||catDe(it.d));const c=td(tr,'',filaTexto(it,'d',lock));c.style.display='flex';c.style.alignItems='center';
- c.insertAdjacentHTML('afterbegin',chipCat(k));td(tr,'v',filaValor(it,lock,resumen));
+ c.insertAdjacentHTML('afterbegin',chipCat(k));td(tr,'f',filaFecha(it,lock));td(tr,'v',filaValor(it,lock,resumen));
  const s=document.createElement('select');s.innerHTML=optsCat(k);s.disabled=lock;s.onchange=()=>{it.cat=s.value;DB.catMap[up(it.d)]=s.value;save();renderPeriodo()};td(tr,'c',s)}
 // filas bloqueadas: solo se editan tras tocar ✏️ (✓ o Enter las vuelve a bloquear)
 function filaRO(tr,it,lock){const abierta=!lock&&EDIT.has(it);tr.classList.toggle('ro',!lock&&!abierta);tr.classList.toggle('editando',abierta);return lock||!abierta}
@@ -833,6 +834,11 @@ function btnLapiz(tr,it,lock){const abierta=!lock&&EDIT.has(it),b=document.creat
  b.onclick=()=>{if(abierta){EDIT.delete(it);renderPeriodo()}else{EDIT.add(it);renderPeriodo();const f=document.querySelector('#contenido tr.editando td.v input');if(f)f.focus()}};
  if(abierta)setTimeout(()=>tr.querySelectorAll('input:not([type=file])').forEach(x=>x.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.target.blur();EDIT.delete(it);setTimeout(renderPeriodo,0)}})),0);
  return b}
+// fecha del gasto (editable con ✏️); al pasar el mouse muestra cuándo se registró
+function filaFecha(it,ro){const i=document.createElement('input');i.type='date';i.value=it.f||'';i.max=iso(new Date());i.disabled=ro;
+ i.title=it.r?'Registrado: '+new Date(it.r).toLocaleString('es-CO'):'Fecha del gasto';i.onchange=()=>{it.f=i.value;if(!it.r)it.r=Date.now();save()};return i}
+// más reciente primero: por fecha del gasto, luego por registro; los que no tienen fecha van al final
+function recientes(arr){return arr.map((it,k)=>({it,k})).sort((a,b)=>(b.it.f||'').localeCompare(a.it.f||'')||(b.it.r||0)-(a.it.r||0)||b.k-a.k)}
 function td(tr,cls,el){const c=tr.insertCell();if(cls)c.className=cls;if(el)c.appendChild(el);return c}
 function btnX(lock,fn){const b=document.createElement('button');b.className='x';b.textContent='✕';b.title='Quitar';b.disabled=lock;b.onclick=fn;return b}
 /* ================= comprobantes ================= */
@@ -1017,20 +1023,20 @@ function renderPeriodo(){const p=P();
   add.onclick=()=>{add.classList.add('hide');menu.classList.remove('hide')};
   const qp=document.createElement('button');qp.className='x';qp.textContent='Quitar del periodo';qp.disabled=lock;qp.onclick=async()=>{if(await preguntar('Se quitarán sus entradas de este periodo.',{titulo:'¿Quitar a '+per.nombre+'?',si:'Quitar',peligro:true})){p.entradas.splice(ei,1);save();renderPeriodo()}};
   r.append(add,menu,qp);d.appendChild(r);$('entradas').appendChild(d)});
- const t=document.createElement('table');t.innerHTML='<tr><th>Gasto</th><th class="v" style="text-align:right">Valor</th><th class="c">Categoría</th><th class="n">Nota</th><th></th><th></th><th></th></tr>';
- p.egresos.forEach((it,i)=>{const tr=t.insertRow();const ro=filaRO(tr,it,lock);const c=td(tr,'',filaTexto(it,'d',ro));c.style.display='flex';c.style.alignItems='center';
+ const t=document.createElement('table');t.innerHTML='<tr><th>Gasto</th><th class="f">Fecha</th><th class="v" style="text-align:right">Valor</th><th class="c">Categoría</th><th class="n">Nota</th><th></th><th></th><th></th></tr>';
+ recientes(p.egresos).forEach(({it,k:i})=>{const tr=t.insertRow();const ro=filaRO(tr,it,lock);const c=td(tr,'',filaTexto(it,'d',ro));c.style.display='flex';c.style.alignItems='center';
   c.insertAdjacentHTML('afterbegin',chipCat(canon(it.cat||catDe(it.d))));
-  td(tr,'v',filaValor(it,ro,resumen));
+  td(tr,'f',filaFecha(it,ro));td(tr,'v',filaValor(it,ro,resumen));
   const s=document.createElement('select');s.innerHTML=optsCat(canon(it.cat||catDe(it.d)));s.disabled=ro;
   s.onchange=()=>{it.cat=s.value;DB.catMap[up(it.d)]=s.value;save();renderPeriodo()};td(tr,'c',s);
   td(tr,'n',filaTexto(it,'nota',ro,ro?'':'nota'));td(tr,'xx',btnComp(it,lock));td(tr,'xx',btnLapiz(tr,it,lock));td(tr,'xx',btnX(lock,()=>{EDIT.delete(it);quitarFila(p.egresos,i)}))});
  $('salidas').appendChild(t);$('salidas').insertAdjacentHTML('beforeend','<div class="tot">Total egresos: <span class="r" id="totE"></span></div>');
  const tm=document.createElement('table');
- p.matilde.forEach((it,i)=>{const tr=tm.insertRow();filaGastoCat(tr,it,filaRO(tr,it,lock));td(tr,'xx',btnComp(it,lock));td(tr,'xx',btnLapiz(tr,it,lock));td(tr,'xx',btnX(lock,()=>{EDIT.delete(it);quitarFila(p.matilde,i)}))});
+ recientes(p.matilde).forEach(({it,k:i})=>{const tr=tm.insertRow();filaGastoCat(tr,it,filaRO(tr,it,lock));td(tr,'xx',btnComp(it,lock));td(tr,'xx',btnLapiz(tr,it,lock));td(tr,'xx',btnX(lock,()=>{EDIT.delete(it);quitarFila(p.matilde,i)}))});
  if(!p.matilde.length)$('matilde').innerHTML='<p class="mut" style="margin:4px 0">Sin gastos de Matilde en este periodo.</p>';
  $('matilde').appendChild(tm);$('matilde').insertAdjacentHTML('beforeend','<div class="tot">Total Matilde: <span class="r" id="totM"></span></div>');
  const ta=document.createElement('table');
- p.andres.forEach((it,i)=>{const tr=ta.insertRow();filaGastoCat(tr,it,filaRO(tr,it,lock));td(tr,'xx',btnComp(it,lock));td(tr,'xx',btnLapiz(tr,it,lock));td(tr,'xx',btnX(lock,()=>{EDIT.delete(it);quitarFila(p.andres,i)}))});
+ recientes(p.andres).forEach(({it,k:i})=>{const tr=ta.insertRow();filaGastoCat(tr,it,filaRO(tr,it,lock));td(tr,'xx',btnComp(it,lock));td(tr,'xx',btnLapiz(tr,it,lock));td(tr,'xx',btnX(lock,()=>{EDIT.delete(it);quitarFila(p.andres,i)}))});
  if(!p.andres.length)$('andres').innerHTML='<p class="mut" style="margin:4px 0">Sin gastos de Andrés en este periodo.</p>';
  $('andres').appendChild(ta);$('andres').insertAdjacentHTML('beforeend','<div class="tot">Total Andrés: <span class="r" id="totA"></span></div>');
  resumen()}
