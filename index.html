@@ -620,7 +620,8 @@ async function nubeGuardar(){if(!USR||!LISTO||guardando)return;guardando=true;
 
 /* ---- gastos de Matilde en su propia tabla (ella entra con su usuario y solo ve esto) ---- */
 const MAT={ok:false,snap:{}};// ok: la tabla existe y ya se cargó; snap: id → copia de lo que hay en la nube
-const filaMat=(it,pid)=>({periodo_id:pid,d:it.d||'',v:num(it.v),cat:it.cat||null,comp:it.comp||null});
+// f (fecha) solo si la tabla ya tiene esa columna (supabase/3-fecha-matilde.sql)
+const filaMat=(it,pid)=>({periodo_id:pid,d:it.d||'',v:num(it.v),cat:it.cat||null,comp:it.comp||null,...(MAT.conF?{f:it.f||null}:{})});
 function datosParaNube(){if(!MAT.ok||!DB.matTabla)return DB;// los gastos de Matilde viven en su tabla, no en el bloque
  return{...DB,periodos:DB.periodos.map(p=>({...p,matilde:[]}))}}
 // una sola carga a la vez (si dos llamadas coinciden, la segunda espera a la primera)
@@ -633,8 +634,9 @@ async function cargarMatilde0(){if(!USR||MODO!=='dueno')return;
   const nuevos=[];DB.periodos.forEach(p=>(p.matilde||[]).forEach((it,i)=>{const f=filaMat(it,p.id);if(!it.id&&!ya.has(clave(f))){ya.add(clave(f));nuevos.push({...f,orden:Date.now()/1000+i/1000})}}));
   if(nuevos.length){const ins=await SB.from('gastos_matilde').insert(nuevos);if(ins.error){estado('⚠️ No pude pasar los gastos de Matilde: '+ins.error.message);return}}
   r=await SB.from('gastos_matilde').select('*').order('orden');if(r.error)return;DB.matTabla=true}
+ MAT.conF=!(await SB.from('gastos_matilde').select('f').limit(1)).error;
  MAT.snap={};DB.periodos.forEach(p=>p.matilde=[]);
- r.data.forEach(g=>{const p=DB.periodos.find(x=>x.id===g.periodo_id);if(!p)return;const it={id:g.id,d:g.d,v:+g.v,cat:g.cat||undefined,comp:g.comp||undefined};if(g.creado){it.r=Date.parse(g.creado);it.f=iso(new Date(it.r))}
+ r.data.forEach(g=>{const p=DB.periodos.find(x=>x.id===g.periodo_id);if(!p)return;const it={id:g.id,d:g.d,v:+g.v,cat:g.cat||undefined,comp:g.comp||undefined};if(g.creado){it.r=Date.parse(g.creado);it.f=iso(new Date(it.r))}if(g.f)it.f=g.f;
   p.matilde.push(it);MAT.snap[g.id]=JSON.stringify(filaMat(it,p.id))});
  MAT.ok=true}
 // sube a la tabla lo que cambió en "Gastos de Matilde" desde esta app
