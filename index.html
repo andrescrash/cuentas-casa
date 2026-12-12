@@ -63,7 +63,8 @@ tr+tr td{border-top:1px solid var(--bd)}
 td input,td select{width:100%;border:1px solid transparent;background:transparent;padding:7px 8px}td input:hover{border-color:var(--bd)}
 .v{width:140px}.v input{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.c{width:140px}.xx{width:34px}.f{width:104px;white-space:nowrap}.f input{font-size:12.5px;padding:5px 6px}
 .fch{display:inline-block;font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--in);color:var(--tx);font-variant-numeric:tabular-nums}.fch.vacia{background:transparent;color:var(--mut);font-weight:400}
-#salidas td:first-child{min-width:220px}#salidas td,#matilde td,#andres td{padding-top:7px;padding-bottom:7px}.n{width:150px}
+#salidas td:first-child{min-width:220px}#matilde td:first-child,#andres td:first-child{min-width:170px}#salidas td,#matilde td,#andres td{padding-top:7px;padding-bottom:7px}.n{width:150px}
+.bono-m{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:8px 10px;border:1px dashed #f5c542;border-radius:12px}.bono-m input{width:150px;text-align:right;font-weight:700}
 /* personas */
 .per{border-radius:14px;padding:12px 14px;margin-bottom:14px;border:1px solid var(--bd);background:var(--card2);position:relative;overflow:hidden}
 .per:before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--pc)}
@@ -77,7 +78,7 @@ td input,td select{width:100%;border:1px solid transparent;background:transparen
 .per.plegada>:not(.per-h){display:none!important}
 h2.pleg{cursor:pointer;user-select:none;margin:-18px -18px 14px;padding:18px;border-radius:18px}h2.pleg:hover{background:color-mix(in srgb,var(--pri) 5%,transparent)}
 .card.plegada>h2.pleg{margin-bottom:-18px}
-.pill.CB{background:#8bc34a;color:#14290a}.pill.SC{background:#e53935;color:#fff}.pill.BG{background:#fff;color:#1f2937;box-shadow:inset 0 0 0 1px #0002}
+.pill.CB{background:#8bc34a;color:#14290a}.pill.SC{background:#e53935;color:#fff}.pill.BONO{background:#f5c542;color:#3a2a00}.pill.BG{background:#fff;color:#1f2937;box-shadow:inset 0 0 0 1px #0002}
 /* quick */
 .quick{display:flex;gap:8px;margin-bottom:12px;position:relative;background:var(--in);padding:8px;border-radius:14px}.quick input:first-child{flex:1}
 .ac{position:absolute;z-index:10;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 12px 30px #0003;max-height:280px;overflow:auto;min-width:280px;padding:4px}
@@ -512,16 +513,19 @@ body.modo-matilde main{max-width:720px}
 const $=id=>document.getElementById(id);
 /* diálogos propios (en vez de confirm/alert del navegador) */
 // opciones: [[valor, texto, color], …] → muestra un botón por opción y devuelve el valor elegido (o false)
-function dialogo(msg,{titulo='¿Seguro?',si='Aceptar',no='Cancelar',peligro=false,solo=false,opciones=null}={}){
+function dialogo(msg,{titulo='¿Seguro?',si='Aceptar',no='Cancelar',peligro=false,solo=false,opciones=null,entrada=null}={}){
  return new Promise(ok=>{const d=$('dlg'),bs=$('dlgSi'),bn=$('dlgNo'),op=$('dlgOps');
   $('dlgTitulo').textContent=titulo;$('dlgMsg').textContent=msg;bs.textContent=si;bn.textContent=no;bn.classList.toggle('hide',solo);
   bs.style.background=peligro?'#f43f5e':'';bs.style.borderColor=peligro?'#f43f5e':'';
   bs.classList.toggle('hide',!!opciones);op.innerHTML='';op.classList.toggle('hide',!opciones);
   (opciones||[]).forEach(([v,t,c])=>{const b=document.createElement('button');b.className='sec dlg-op';b.innerHTML=`<span class="dot" style="background:${c||'var(--pri)'}"></span>${esc(t)}`;b.onclick=()=>fin(v);op.appendChild(b)});
-  const fin=v=>{d.classList.add('hide');document.removeEventListener('keydown',tec);ok(v)};
+  const vieja=d.querySelector('.dlg-in');if(vieja)vieja.remove();let ent=null;
+  if(entrada){ent=document.createElement('input');ent.className='dlg-in';ent.inputMode='numeric';ent.placeholder=entrada.ph||'';ent.value=entrada.valor||'';
+   ent.style.cssText='width:100%;margin-top:10px;font-size:18px;font-weight:700;text-align:right';ent.onblur=()=>{if(ent.value)ent.value=fmt(num(ent.value))};$('dlgMsg').after(ent)}
+  const fin=v=>{d.classList.add('hide');document.removeEventListener('keydown',tec);ok(ent&&v===true?ent.value:v)};
   const tec=e=>{if(e.key==='Escape')fin(false);else if(e.key==='Enter'&&!opciones){e.preventDefault();fin(true)}};
   bs.onclick=()=>fin(true);bn.onclick=()=>fin(false);d.onclick=e=>{if(e.target===d)fin(false)};
-  document.addEventListener('keydown',tec);d.classList.remove('hide');bs.focus()})}
+  document.addEventListener('keydown',tec);d.classList.remove('hide');if(ent){ent.focus();ent.select()}else bs.focus()})}
 const preguntar=(msg,o)=>dialogo(msg,o);
 const avisar=(msg,titulo='Aviso')=>dialogo(msg,{titulo,si:'Entendido',solo:true});
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -630,7 +634,7 @@ async function cargarMatilde0(){if(!USR||MODO!=='dueno')return;
   if(nuevos.length){const ins=await SB.from('gastos_matilde').insert(nuevos);if(ins.error){estado('⚠️ No pude pasar los gastos de Matilde: '+ins.error.message);return}}
   r=await SB.from('gastos_matilde').select('*').order('orden');if(r.error)return;DB.matTabla=true}
  MAT.snap={};DB.periodos.forEach(p=>p.matilde=[]);
- r.data.forEach(g=>{const p=DB.periodos.find(x=>x.id===g.periodo_id);if(!p)return;const it={id:g.id,d:g.d,v:+g.v,cat:g.cat||undefined,comp:g.comp||undefined};
+ r.data.forEach(g=>{const p=DB.periodos.find(x=>x.id===g.periodo_id);if(!p)return;const it={id:g.id,d:g.d,v:+g.v,cat:g.cat||undefined,comp:g.comp||undefined};if(g.creado){it.r=Date.parse(g.creado);it.f=iso(new Date(it.r))}
   p.matilde.push(it);MAT.snap[g.id]=JSON.stringify(filaMat(it,p.id))});
  MAT.ok=true}
 // sube a la tabla lo que cambió en "Gastos de Matilde" desde esta app
@@ -771,6 +775,7 @@ function confirmarModal(){if(!M.a||!M.b)return;const r=infoRango(M.a,M.b);
  const p={id:uid(),nombre:r.nombre,tipo:r.tipo,inicio:iso(M.a),fin:iso(M.b),cerrado:false,
   entradas:DB.personas.filter(x=>x.activa).map(x=>({pid:x.id,items:itemsPersona(x.nombre,M.a,M.b)})),
   egresos:DB.fijos.map(f=>({d:f,v:ult(f),cat:catDe(f)})),matilde:[],andres:[]};
+ (DB.pendientes||[]).forEach(x=>(p[x.tipo]=p[x.tipo]||[]).push(x.it));DB.pendientes=[];
  DB.periodos.push(p);DB.actual=p.id;cerrarModal();save();renderTodo()}
 $('modal').onclick=e=>{if(e.target===$('modal'))cerrarModal()};
 
@@ -846,6 +851,18 @@ function filaFecha(it,ro){if(ro){const s=document.createElement('span');s.classN
  i.title=it.r?'Registrado: '+new Date(it.r).toLocaleString('es-CO'):'Fecha del gasto';i.onchange=()=>{it.f=i.value;if(!it.r)it.r=Date.now();save()};return i}
 // más reciente primero: por fecha del gasto, luego por registro; los que no tienen fecha van al final
 function recientes(arr){return arr.map((it,k)=>({it,k})).sort((a,b)=>(b.it.f||'').localeCompare(a.it.f||'')||(b.it.r||0)-(a.it.r||0)||b.k-a.k)}
+// ✂️ pagar en partes: lo que se paga ahora queda aquí, el resto pasa al periodo siguiente
+function btnPartes(it,tipo,lock){const b=document.createElement('button');b.className='x';b.textContent='✂️';b.title='Pagar en partes';b.disabled=lock||num(it.v)<=0;
+ b.onclick=async()=>{const p=P(),total=num(it.v);
+  const base=(it.d||'GASTO').replace(/ · (ABONO|RESTO) .*$/,''),mo=/ DE \$?([\d.]+)$/.exec(it.d||''),orig=mo?num(mo[1]):total;
+  const r=await preguntar(`Vale ${fmt(total)}. Escribe cuánto se paga en este periodo; el resto pasa al siguiente.`,{titulo:'✂️ Pagar en partes: '+base,si:'Dividir',entrada:{ph:'$0',valor:fmt(Math.round(total/2))}});
+  if(r===false||r==null)return;const ahora=num(r);if(!(ahora>0&&ahora<total))return avisar('Debe ser más de $0 y menos de '+fmt(total)+'.','Monto no válido');
+  it.d=`${base} · ABONO ${fmt(ahora)} DE ${fmt(orig)}`;it.v=ahora;
+  const resto={d:`${base} · RESTO DE ${fmt(orig)}`,v:total-ahora,cat:it.cat,f:it.f,r:Date.now()};
+  const ps=periodosOrd(),sig=ps[ps.indexOf(p)+1];let donde;
+  if(sig&&!sig.cerrado){(sig[tipo]=sig[tipo]||[]).push(resto);donde='al periodo "'+sig.nombre+'"'}
+  else{(DB.pendientes=DB.pendientes||[]).push({tipo,it:resto});donde='al próximo periodo que crees'}
+  save();renderPeriodo();estado('✂️ '+fmt(total-ahora)+' pasan '+donde)};return b}
 function td(tr,cls,el){const c=tr.insertCell();if(cls)c.className=cls;if(el)c.appendChild(el);return c}
 function btnX(lock,fn){const b=document.createElement('button');b.className='x';b.textContent='✕';b.title='Quitar';b.disabled=lock;b.onclick=fn;return b}
 /* ================= comprobantes ================= */
@@ -979,7 +996,7 @@ function migrarRojas(){let cambio=false;const MesC=m=>MESES[m].charAt(0).toUpper
   // nombres nuevos: ROJA → SC, BLANCA → BG
   p.entradas.forEach(e=>e.items.forEach(it=>{const n=(it.d||'').replace(/^ROJA\b/,'SC').replace(/^BLANCA\b/,'BG');if(n!==it.d){it.d=n;cambio=true}}))});
  if(cambio)save()}
-function pillDe(t){const m=/^(CB|SC|BG)\b/i.exec(t||'');return m?m[1].toUpperCase():''}
+function pillDe(t){const m=/^(CB|SC|BG|BONO)\b/i.exec(t||'');return m?m[1].toUpperCase():''}
 
 function renderPeriodo(){const p=P();
  $('selPer').innerHTML=periodosOrd().reverse().map(x=>`<option value="${x.id}" ${x.id===DB.actual?'selected':''}>${x.cerrado?'🔒 ':''}${esc(x.nombre)}</option>`).join('')||'<option>— sin periodos —</option>';
@@ -1024,7 +1041,7 @@ function renderPeriodo(){const p=P();
   const menu=document.createElement('span');menu.className='row hide';menu.style.gap='6px';
   const nueva=tipo=>{let d='';if(tipo){const n=e.items.filter(x=>pillDe(x.d)===tipo).length+1;d=`${tipo} ${n} ${per.nombre}`}
    const nv={d,v:0};e.items.push(nv);EDIT.add(nv);save();renderPeriodo();const f=document.querySelector('#entradas tr.editando td.v input');if(f)f.focus()};
-  [['CB','CB'],['SC','SC'],['BG','BG'],['','Otra']].forEach(([k,txt])=>{const b=document.createElement('button');b.className='sec';
+  [['CB','CB'],['SC','SC'],['BG','BG'],['BONO','BONO'],['','Otra']].forEach(([k,txt])=>{const b=document.createElement('button');b.className='sec';
    b.innerHTML=k?`<span class="pill ${k}" style="margin:0">${k}</span>`:txt;b.onclick=()=>nueva(k);menu.appendChild(b)});
   const cx=document.createElement('button');cx.className='x';cx.textContent='✕';cx.title='Cancelar';cx.onclick=()=>{menu.classList.add('hide');add.classList.remove('hide')};menu.appendChild(cx);
   add.onclick=()=>{add.classList.add('hide');menu.classList.remove('hide')};
@@ -1039,18 +1056,21 @@ function renderPeriodo(){const p=P();
   td(tr,'n',filaTexto(it,'nota',ro,ro?'':'nota'));td(tr,'xx',btnComp(it,lock));td(tr,'xx',btnLapiz(tr,it,lock));td(tr,'xx',btnX(lock,()=>{EDIT.delete(it);quitarFila(p.egresos,i)}))});
  $('salidas').appendChild(t);$('salidas').insertAdjacentHTML('beforeend','<div class="tot">Total egresos: <span class="r" id="totE"></span></div>');
  const tm=document.createElement('table');
- recientes(p.matilde).forEach(({it,k:i})=>{const tr=tm.insertRow();filaGastoCat(tr,it,filaRO(tr,it,lock));td(tr,'xx',btnComp(it,lock));td(tr,'xx',btnLapiz(tr,it,lock));td(tr,'xx',btnX(lock,()=>{EDIT.delete(it);quitarFila(p.matilde,i)}))});
+ recientes(p.matilde).forEach(({it,k:i})=>{const tr=tm.insertRow();filaGastoCat(tr,it,filaRO(tr,it,lock));td(tr,'xx',btnPartes(it,'matilde',lock));td(tr,'xx',btnComp(it,lock));td(tr,'xx',btnLapiz(tr,it,lock));td(tr,'xx',btnX(lock,()=>{EDIT.delete(it);quitarFila(p.matilde,i)}))});
  if(!p.matilde.length)$('matilde').innerHTML='<p class="mut" style="margin:4px 0">Sin gastos de Matilde en este periodo.</p>';
  $('matilde').appendChild(tm);$('matilde').insertAdjacentHTML('beforeend','<div class="tot">Total Matilde: <span class="r" id="totM"></span></div>');
+ {const b=document.createElement('div');b.className='bono-m';b.innerHTML='<span>🎁 Bono para Matilde <small class="mut">— se le resta de sus gastos y lo paga Andrés</small></span>';
+  const o={get v(){return p.bonoM||0},set v(x){p.bonoM=x}};b.appendChild(filaValor(o,lock,resumen));$('matilde').appendChild(b)}
  const ta=document.createElement('table');
- recientes(p.andres).forEach(({it,k:i})=>{const tr=ta.insertRow();filaGastoCat(tr,it,filaRO(tr,it,lock));td(tr,'xx',btnComp(it,lock));td(tr,'xx',btnLapiz(tr,it,lock));td(tr,'xx',btnX(lock,()=>{EDIT.delete(it);quitarFila(p.andres,i)}))});
+ recientes(p.andres).forEach(({it,k:i})=>{const tr=ta.insertRow();filaGastoCat(tr,it,filaRO(tr,it,lock));td(tr,'xx',btnPartes(it,'andres',lock));td(tr,'xx',btnComp(it,lock));td(tr,'xx',btnLapiz(tr,it,lock));td(tr,'xx',btnX(lock,()=>{EDIT.delete(it);quitarFila(p.andres,i)}))});
  if(!p.andres.length)$('andres').innerHTML='<p class="mut" style="margin:4px 0">Sin gastos de Andrés en este periodo.</p>';
  $('andres').appendChild(ta);$('andres').insertAdjacentHTML('beforeend','<div class="tot">Total Andrés: <span class="r" id="totA"></span></div>');
  resumen()}
 
 function calc(p){const porP=p.entradas.map(e=>{const x=DB.personas.find(y=>y.id===e.pid)||{};return{nombre:x.nombre||'?',color:x.color||'#ccc',t:sum(e.items)}});
- const ti=porP.reduce((s,x)=>s+x.t,0),te=sum(p.egresos),tm=sum(p.matilde),ta=sum(p.andres||[]),ie=ti-te,mitad=ie/2;
- return{porP,ti,te,tm,ta,ie,mitad,andres:mitad-ta,matilde:mitad-tm}}
+ const ti=porP.reduce((s,x)=>s+x.t,0),te=sum(p.egresos),tm=sum(p.matilde),ta=sum(p.andres||[]),ie=ti-te,mitad=ie/2,bm=num(p.bonoM);
+ // bono de Matilde: se le descuenta de sus gastos y lo paga Andrés
+ return{porP,ti,te,tm,ta,ie,mitad,bm,andres:mitad-ta-bm,matilde:mitad-tm+bm}}
 function donut(datos,total){const R=54,C=2*Math.PI*R;let off=0;
  const segs=datos.map(([k,v])=>{const l=total?v/total*C:0;const s=`<circle r="${R}" cx="70" cy="70" fill="none" stroke="${colCat(k)}" stroke-width="20" stroke-dasharray="${l} ${C-l}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"/>`;off+=l;return s}).join('');
  return`<svg width="140" height="140" viewBox="0 0 140 140"><circle r="${R}" cx="70" cy="70" fill="none" stroke="var(--in)" stroke-width="20"/>${segs}<text x="70" y="66" text-anchor="middle" font-size="11" fill="var(--mut)">Total</text><text x="70" y="84" text-anchor="middle" font-size="15" font-weight="800" fill="var(--tx)">${corto(total)}</text></svg>`}
@@ -1058,12 +1078,13 @@ function resumen(){const p=P();if(!p)return;const c=calc(p);
  $('kpis').innerHTML=`
  <div class="kpi k1"><small><i>💵</i>Total ingresos</small><div class="val">${fmt(c.ti)}</div><div class="sub2">${c.porP.length} personas</div></div>
  <div class="kpi k2"><small><i>🧾</i>Total egresos</small><div class="val">${fmt(c.te)}</div><div class="sub2">${p.egresos.length} gastos · ${c.ti?Math.round(c.te/c.ti*100):0}% de lo que entró</div></div>
- <div class="kpi k3"><small><i>👨</i>Ganancia Andrés</small><div class="val">${fmt(c.andres)}</div><div class="sub2">Mitad − ${fmt(c.ta)} de sus gastos</div></div>
- <div class="kpi k4"><small><i>👩</i>Ganancia Matilde</small><div class="val">${fmt(c.matilde)}</div><div class="sub2">Mitad − ${fmt(c.tm)} de sus gastos</div></div>`;
+ <div class="kpi k3"><small><i>👨</i>Ganancia Andrés</small><div class="val">${fmt(c.andres)}</div><div class="sub2">Mitad − ${fmt(c.ta)} de sus gastos${c.bm?' − '+fmt(c.bm)+' bono':''}</div></div>
+ <div class="kpi k4"><small><i>👩</i>Ganancia Matilde</small><div class="val">${fmt(c.matilde)}</div><div class="sub2">Mitad − ${fmt(c.tm)} de sus gastos${c.bm?' + '+fmt(c.bm)+' bono':''}</div></div>`;
  $('resumen').innerHTML=`<div><span>Total ingresos</span><b class="g">${fmt(c.ti)}</b></div><div><span>Total egresos</span><b class="r">− ${fmt(c.te)}</b></div>
  <div><span>Ingresos − Egresos</span><b>${fmt(c.ie)}</b></div><div><span>Dividido entre 2</span><b>${fmt(c.mitad)}</b></div>
  <div><span>Gastos de Matilde</span><b class="r">− ${fmt(c.tm)}</b></div>
  <div><span>Gastos de Andrés</span><b class="r">− ${fmt(c.ta)}</b></div>
+ ${c.bm?`<div><span>🎁 Bono Matilde (lo paga Andrés)</span><b>${fmt(c.bm)}</b></div>`:''}
  <div class="big"><span>👨 Andrés</span><span class="g">${fmt(c.andres)}</span></div><div class="big" style="border:none"><span>👩 Matilde</span><span class="g">${fmt(c.matilde)}</span></div>`;
  const pc={};p.egresos.forEach(i=>{const k=canon(i.cat||catDe(i.d));pc[k]=(pc[k]||0)+num(i.v)});const ds=Object.entries(pc).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
  $('cats').innerHTML=ds.length?`<div class="donut">${donut(ds,c.te)}<div class="leg" style="flex:1">${ds.map(([k,v])=>`<div><span>${chipCat(k)}${esc(k)}</span><b>${Math.round(v/c.te*100)}%</b></div>`).join('')}</div></div>`:'<p class="mut">Sin egresos todavía.</p>';
